@@ -83,13 +83,23 @@ function starterEq() {
 function defaults() {
   const d = { money: 25000, equip: starterEq(), stash: [], camo: 'olive', camos: ['olive'], stats: { raids: 0, extracted: 0, deaths: 0, kills: 0, value: 0 }, settings: { vol: 0.7, fog: 0.6, sens: 1, quality: 2 } };
   const c = { w: 10, h: 30, items: d.stash };
-  for (const it of [loadedGun('pm'), newItem('sack'), newItem('a545', 60), newItem('a9', 32), newItem('medkit'), newItem('bandage'), newItem('nade')]) stow([c], it);
+  for (const it of [loadedGun('ak'), newItem('sack'), newItem('a545', 60), newItem('a545', 60), newItem('medkit'), newItem('bandage'), newItem('nade')]) stow([c], it);
   return d;
+}
+// убираем предметы, которых больше нет в игре (ПМ, МР-133, СВД, старые патроны) из старых сохранений
+function purgeUnknown(root) {
+  const bad = o => o && typeof o === 'object' && typeof o.id === 'string' && !ITEMS[o.id];
+  const walk = o => {
+    if (Array.isArray(o)) { for (let i = o.length - 1; i >= 0; i--) { if (bad(o[i])) o.splice(i, 1); else walk(o[i]); } }
+    else if (o && typeof o === 'object') { for (const k of Object.keys(o)) { if (bad(o[k])) delete o[k]; else walk(o[k]); } }
+  };
+  walk(root);
+  return root;
 }
 function loadProfile() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (s && s.equip) return Object.assign(defaults(), s);
+    if (s && s.equip) return purgeUnknown(Object.assign(defaults(), s));
     const d = defaults(), old = JSON.parse(localStorage.getItem('promzona_v2'));
     if (old) d.money += old.money || 0;
     return d;
@@ -226,8 +236,8 @@ function drawContainer(c) {
   if (c.type === 'corpse') {
     const pat = camoPattern(c.look.camo);
     g.save(); g.translate(c.x, c.y); g.rotate(c.a + 1.3);
-    if (c.gun && c.cont.items.some(i => i.id === c.gun)) { g.save(); g.translate(2, 24); g.rotate(0.6); drawWeapon(g, c.gun, {}); g.restore(); }
-    for (const [a, b, d, e] of [[-6, -5, -28, -11], [-6, 5, -29, 8], [2, -10, 13, -24], [2, 10, -5, 26]]) { limb(g, a, b, d, e, 4.8, 3.4, pat); ellipse(g, d, e, 3.8, 3, '#171511'); }
+    if (c.gun && c.cont.items.some(i => i.id === c.gun)) { g.save(); g.translate(2, 24); g.rotate(0.6); drawWeaponTop(g, c.gun, {}); g.restore(); }
+    for (const [a, b, d, e] of [[-6, -5, -28, -11], [-6, 5, -29, 8], [2, -10, 13, -24], [2, 10, -5, 26]]) { line(g, a, b, d, e, '#0b0c09', 9.2); line(g, a, b, d, e, pat, 7.6); ellipse(g, d, e, 3.8, 3, '#171511'); }
     ellipse(g, -2, 0, 12, 13, pat); ellipse(g, -2, 0, 12, 13, 'rgba(0,0,0,.3)');
     ellipse(g, 13, 2, 7, 6.6, '#1f1d1a'); blotch(g, 3, 3, 10, 'rgba(75,5,4,.85)');
     g.restore(); return;
@@ -689,7 +699,7 @@ function renderTraders() {
   if (trader === 'fence') return `<div>${'<div style="display:flex;gap:10px;margin-bottom:12px">' + side + '</div>'}<div id="invHost"></div></div>`;
   let body = '';
   if (trader === 'gun') {
-    body = '<h3>ОРУЖИЕ</h3><div class="cards">' + ['pm', 'mr', 'ak', 'svd'].map(id => shopCard(id)).join('') + '</div><h3 style="margin-top:20px">ОБВЕСЫ НА НАДЕТОЕ ОРУЖИЕ</h3><div class="cards">' +
+    body = '<h3>ОРУЖИЕ</h3><div class="cards">' + ['ak'].map(id => shopCard(id)).join('') + '</div><h3 style="margin-top:20px">ОБВЕСЫ НА НАДЕТОЕ ОРУЖИЕ</h3><div class="cards">' +
       (['primary', 'secondary'].filter(s => profile.equip[s]).map(s => {
         const gun = profile.equip[s];
         return `<div class="card"><img src="${iconURL(gun.id, false, gun.att)}"><b>${ITEMS[gun.id].n}</b>` + WEAPONS[gun.id].slots.map(a => gun.own[a]
@@ -697,7 +707,7 @@ function renderTraders() {
           : `<button class="btn" data-act="buyatt:${s}:${a}" ${profile.money < ATTS[a].price ? 'disabled' : ''}>${ATTS[a].n} · ${fmt(ATTS[a].price)}</button>`).join('') + '</div>';
       }).join('') || '<p>Наденьте оружие в «СХРОНЕ».</p>') + '</div>';
   } else {
-    body = '<h3>ПАТРОНЫ И МЕДИЦИНА</h3><div class="cards">' + ['a9', 'a12', 'a545', 'a762'].map(id => shopCard(id, ITEMS[id].stack)).join('') + ['bandage', 'medkit', 'nade', 'plate'].map(id => shopCard(id)).join('') +
+    body = '<h3>ПАТРОНЫ И МЕДИЦИНА</h3><div class="cards">' + ['a545'].map(id => shopCard(id, ITEMS[id].stack)).join('') + ['bandage', 'medkit', 'nade', 'plate'].map(id => shopCard(id)).join('') +
       '</div><h3 style="margin-top:20px">РЮКЗАКИ</h3><div class="cards">' + ['sack', 'tac', 'assault', 'tourist'].map(id => shopCard(id)).join('') +
       '</div><h3 style="margin-top:20px">ЗАЩИТА</h3><div class="cards">' + ['b47', 'altyn', 'b23', 'b45'].map(id => shopCard(id)).join('') + '</div>';
   }
@@ -769,7 +779,7 @@ function act(cmd) {
       for (let i = profile.stash.length - 1; i >= 0; i--) if (ITEMS[profile.stash[i].id].type === 'loot') { profile.money += sellValue(profile.stash[i]); profile.stash.splice(i, 1); }
       Snd.ding(); break;
     case 'starter': {
-      const kit = [loadedGun('pm'), newItem('a9', 32), newItem('a9', 32), newItem('bandage')];
+      const kit = [loadedGun('ak'), newItem('a545', 30), newItem('a545', 30), newItem('bandage')];
       for (const it of kit) stow([stashCont()], it);
       break;
     }

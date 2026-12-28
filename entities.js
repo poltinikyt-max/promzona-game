@@ -4,14 +4,8 @@
 
 // ================= ПРЕДМЕТЫ =================
 const ITEMS = {
-  pm:  { n: 'ПМ', w: 2, h: 1, kg: 0.75, v: 2500, type: 'gun' },
-  mr:  { n: 'МР-133', w: 5, h: 1, kg: 3.4, v: 9000, type: 'gun' },
   ak:  { n: 'АК-74', w: 4, h: 2, kg: 3.6, v: 18000, type: 'gun' },
-  svd: { n: 'СВД', w: 6, h: 2, kg: 4.8, v: 42000, type: 'gun' },
-  a9:   { n: '9×18', w: 1, h: 1, kg: 0.01, v: 25, type: 'ammo', stack: 32 },
-  a12:  { n: '12к', w: 1, h: 1, kg: 0.048, v: 60, type: 'ammo', stack: 20 },
   a545: { n: '5.45×39', w: 1, h: 1, kg: 0.012, v: 30, type: 'ammo', stack: 60 },
-  a762: { n: '7.62×54', w: 1, h: 1, kg: 0.023, v: 140, type: 'ammo', stack: 20 },
   bandage: { n: 'Бинт', w: 1, h: 1, kg: 0.1, v: 400, type: 'med', heal: 25 },
   medkit:  { n: 'Аптечка', w: 1, h: 2, kg: 0.7, v: 1600, type: 'med', heal: 65 },
   plate:   { n: 'Бронепластина', w: 2, h: 2, kg: 3.0, v: 2500, type: 'plate' },
@@ -38,10 +32,7 @@ const ITEMS = {
 };
 // ox, oy — положение оружия относительно бойца; gx, fx — рукоять и цевьё
 const WEAPONS = {
-  pm:  { ammo: 'a9', dmg: 30, edmg: 14, rate: 0.17, auto: false, mag: 8, reload: 1.6, spread: 0.028, pellets: 1, noise: 800, speed: 1400, ox: 21, oy: 1, gx: 1, fx: 1, len: 15, slots: ['sup', 'light', 'laser'] },
-  mr:  { ammo: 'a12', dmg: 17, edmg: 8, rate: 0.85, auto: false, mag: 6, reload: 3.0, spread: 0.1, pellets: 8, noise: 1200, speed: 1300, ox: -3, oy: 6, gx: 15, fx: 36, len: 56, slots: ['light', 'laser'] },
-  ak:  { ammo: 'a545', dmg: 34, edmg: 17, rate: 0.1, auto: true, mag: 30, reload: 2.4, spread: 0.014, pellets: 1, noise: 1150, speed: 2000, ox: -3, oy: 6, gx: 16, fx: 35, len: 55, slots: ['sup', 'light', 'laser', 'optic'] },
-  svd: { ammo: 'a762', dmg: 90, edmg: 46, rate: 0.55, auto: false, mag: 10, reload: 3.0, spread: 0.004, pellets: 1, noise: 1500, speed: 2600, ox: -3, oy: 6, gx: 17, fx: 37, len: 68, slots: ['sup', 'light', 'laser', 'optic'] }
+  ak:  { ammo: 'a545', dmg: 34, edmg: 17, rate: 0.1, auto: true, mag: 30, reload: 2.4, spread: 0.014, pellets: 1, noise: 1150, speed: 2000, ox: -3, oy: 6, gx: 19, gy: 5, fx: 35, len: 55, muz: 55, slots: ['sup', 'light', 'laser', 'optic'] },
 };
 const ATTS = { sup: { n: 'Глушитель', price: 4500 }, light: { n: 'Тактический фонарь', price: 1800 }, laser: { n: 'ЛЦУ', price: 2600 }, optic: { n: 'Оптика', price: 6200 } };
 const CAMOS = {
@@ -52,101 +43,241 @@ const CAMOS = {
 };
 
 // ================= ОРУЖИЕ =================
-// начало координат: затыльник приклада (у ПМ — рукоять), ствол вдоль +x
+// масштаб иконки для толщины линий (1 px = 1/GUN_S единиц оружия)
+let GUN_S = 1;
+const GUN_EDGE = '#070809';
+// АК-74 сбоку: начало координат — затыльник приклада, ствол вдоль +x, верх профиля — -y
 function drawWeapon(g, id, att, pump) {
-  const steel = lin(g, 0, -3, 0, 3, '#53575a', '#292c2e', '#121315');
-  const wood = lin(g, 0, -3, 0, 3, '#7e522c', '#53321a', '#2e1c0d');
-  const poly_ = lin(g, 0, -3, 0, 3, '#383b3b', '#202222', '#0f1010');
-  const box = (x, y, w, h, f, r) => rrect(g, x, y, w, h, r || 0.8, f, '#08090a', 0.6);
-  if (id === 'pm') {
-    box(-1, -1.8, 6, 3.6, '#3a241a', 1.2);
-    box(0, -2.3, 14.5, 4.6, steel, 1.1);
-    for (let i = 0; i < 4; i++) line(g, 1.5 + i * 1.1, -2, 1.5 + i * 1.1, 2, '#0c0d0e', 0.5);
-    line(g, 6, 0, 11, 0, '#6d7276', 0.5); box(13, -0.5, 1.2, 1, '#999');
-  } else if (id === 'ak') {
-    poly(g, [[0, -3], [13, -2], [13, 2.2], [0, 3.6]], wood, '#1b1008');
-    box(-1, -3.1, 1.8, 6.9, '#151617');
-    g.strokeStyle = '#472210'; g.lineWidth = 3.8; g.lineCap = 'butt'; g.beginPath(); g.moveTo(24, 1.5); g.quadraticCurveTo(26, 7.5, 32, 9.5); g.stroke();
-    line(g, 24.5, 2.5, 30.5, 8.8, '#70391e', 0.8);
-    box(12, -2.8, 18, 5.6, steel); box(13.5, -1.7, 13, 3.4, lin(g, 0, -2, 0, 2, '#5f6367', '#292c2f'));
-    for (let i = 0; i < 4; i++) line(g, 15 + i * 2.8, -1.7, 15 + i * 2.8, 1.7, '#1e2123', 0.6);
-    box(30, -2.7, 11, 5.4, wood, 1.5); line(g, 31, 0, 40, 0, '#271508', 1.1);
-    box(41, -1.1, 9, 2.2, steel); box(43, -1.8, 2.2, 3.6, '#191b1d'); box(50, -1.8, 5, 3.6, steel);
-  } else if (id === 'mr') {
-    poly(g, [[0, -3.4], [11, -2.2], [13, -2], [13, 2.4], [0, 3.8]], poly_, '#050505');
-    box(-1, -3.6, 2.2, 7.6, '#0c0c0c');
-    box(12, -2.8, 16, 5.6, steel); box(17, 1.4, 6, 1.5, '#07080a');
-    box(28, -2, 28, 3, steel, 1); box(28, 0.8, 22, 2.3, steel, 1);
-    const p = pump || 0;
-    box(31 - p, -3.4, 11, 6.8, wood, 2.2);
-    for (let i = 0; i < 5; i++) line(g, 33 - p + i * 1.8, -2.8, 33 - p + i * 1.8, 2.8, '#211105', 0.6);
-    ellipse(g, 54.5, -0.5, 0.8, 0.8, '#b5964a');
-  } else {
-    poly(g, [[0, -3.2], [18, -2.1], [18, 2.3], [0, 4.2]], wood, '#1b1008');
-    rrect(g, 4, -0.9, 9, 2.4, 1.2, '#0b0a08'); box(-1.4, -3.4, 2, 8, '#141414');
-    box(26, 2.2, 6.5, 3.8, '#151718');
-    box(17, -2.7, 19, 5.4, steel); line(g, 20, -0.7, 33, -0.7, '#6d7276', 0.6);
-    box(36, -2.6, 13, 5.2, wood, 1.5);
-    for (let i = 0; i < 4; i++) rrect(g, 37.4 + i * 2.9, -0.8, 1.8, 1.6, 0.8, '#150b05');
-    box(49, -1, 15, 2, steel); box(52, -1.8, 2.2, 3.6, '#191b1d'); box(63, -1.6, 5, 3.2, steel);
+  const A = att || {};
+  const S = (y0, y1, ...c) => lin(g, 0, y0, 0, y1, ...c);
+  const OL = 1.2 / GUN_S, DL = 0.8 / GUN_S;   // контур 1.2 px, деталь 0.8 px
+  const P = (pts, f, s) => poly(g, pts, f, s, OL);
+  const RECT = (x0, y0, x1, y1, f, s) => poly(g, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], f, s, OL);
+  const L = (x0, y0, x1, y1, c) => line(g, x0, y0, x1, y1, c, DL);
+  const PL = (pts, c) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.strokeStyle = c; g.lineWidth = OL; g.lineJoin = 'miter'; g.stroke(); };
+  const steel = S(-3, 3, '#8a9096', '#3b3f44', '#15171a');
+  const steelHi = S(-3, 1, '#a2a8ad', '#55595e', '#1d1f22');
+  const steelD = S(-3, 3, '#50565b', '#2a2e32', '#111214');
+  const blue = S(-2, 2, '#4b5055', '#26292d', '#0c0d0e');
+  const wood = S(-4, 4, '#b07a3f', '#704820', '#3a2310');
+  const woodD = S(-4, 4, '#86572a', '#4d2f14', '#26160a');
+  const mag = S(0, 12, '#43474b', '#222528', '#0b0c0d');
+  // приклад (дерево) и затыльник
+  P([[0, -3.9], [1.9, -3.6], [1.9, 3.6], [0, 3.9]], '#101112', GUN_EDGE);
+  P([[1.9, -3.5], [9.5, -3.0], [14.0, -2.3], [14.2, 1.6], [11, 2.8], [1.9, 3.6]], wood, '#1a0f06');
+  L(3, -2.6, 12.6, -1.9, 'rgba(255,225,180,.28)');
+  L(3, 1.4, 12, 2.0, 'rgba(20,10,4,.45)');
+  // пистолетная рукоять и спусковая скоба
+  P([[17.0, 2.8], [21.6, 2.8], [20.4, 9.6], [16.5, 9.6]], woodD, '#170d05');
+  L(18.2, 4.2, 19.8, 8.6, 'rgba(0,0,0,.35)');
+  PL([[20.6, 3.0], [21.2, 5.0], [23.6, 5.0], [24.2, 3.0]], '#16181a');
+  P([[22.2, 3.2], [22.8, 3.2], [22.5, 4.5]], '#0c0d0e');
+  // ствольная коробка: крышка, рёбра жёсткости, прицельная колодка
+  P([[13.4, -2.6], [31.4, -2.8], [31.4, 2.8], [13.4, 2.9]], steel, GUN_EDGE);
+  P([[13.6, -3.5], [30.0, -3.6], [30.2, -2.6], [13.8, -2.5]], steelHi, GUN_EDGE);
+  L(14.2, -3.1, 29.4, -3.2, 'rgba(255,255,255,.3)');
+  for (let i = 0; i < 5; i++) L(16 + i * 2.8, -1.9, 16 + i * 2.8, 1.9, '#15171a');
+  L(13.4, 1.0, 31, 1.0, 'rgba(0,0,0,.35)');
+  P([[13.4, -4.3], [15.8, -4.3], [15.8, -3.4], [13.4, -3.4]], steelD, GUN_EDGE);
+  P([[14.2, -5.4], [15.6, -5.4], [15.4, -4.3], [14.4, -4.3]], steelD, GUN_EDGE);
+  RECT(22.8, 2.6, 28.6, 3.2, '#15171a');
+  // изогнутый рожок 5.45
+  P([[23.4, 2.8], [28.6, 2.8], [31.4, 8.4], [32.6, 11.8], [30.4, 12.4], [29.0, 9.2], [25.6, 5.6], [23.4, 4.6]], mag, GUN_EDGE);
+  L(26.2, 5.4, 28.8, 9.2, '#0a0b0c');
+  L(27.9, 6.4, 30.4, 10.8, '#0a0b0c');
+  L(24.2, 3.6, 28.2, 4.0, 'rgba(255,255,255,.18)');
+  // газоотводная трубка и газоблок
+  RECT(31.4, -4.0, 44.0, -3.1, steelD, GUN_EDGE);
+  P([[42.4, -4.4], [44.6, -4.4], [44.6, -2.4], [42.4, -2.4]], steelD, GUN_EDGE);
+  // деревянное цевьё с пальцевыми вырезами
+  P([[31.4, -3.0], [42.6, -2.9], [43.2, -2.0], [43.2, 2.2], [42.6, 2.9], [31.4, 3.0]], wood, '#1a0f06');
+  for (let i = 0; i < 3; i++) L(33.2 + i * 3.4, -2.5, 33.2 + i * 3.4, 2.4, 'rgba(30,15,4,.55)');
+  L(31.8, -2.0, 42.2, -2.0, 'rgba(255,225,180,.22)');
+  // ствол, мушка на стойке
+  RECT(43.2, -1.1, 49.4, 1.1, blue, GUN_EDGE);
+  P([[44.8, -5.0], [46.4, -5.0], [46.4, -2.6], [44.8, -2.6]], steelD, GUN_EDGE);
+  P([[44.4, -2.9], [46.8, -2.9], [46.8, -2.4], [44.4, -2.4]], steelD, GUN_EDGE);
+  // ДТК (скрыт под глушителем)
+  if (!A.sup) {
+    P([[49.0, -2.4], [54.2, -2.7], [55.2, -2.0], [55.2, 2.0], [54.2, 2.7], [49.0, 2.4]], steel, GUN_EDGE);
+    for (const x of [50.6, 52.2, 53.8]) L(x, -2.5, x, 2.5, '#070808');
   }
-  if (!att) return;
-  if (att.optic) {
-    const x = id === 'svd' ? 17 : 15;
-    box(x + 2, -1.9, 3, 3.8, '#1f1f1f'); box(x + 10, -1.9, 3, 3.8, '#1f1f1f');
-    box(x, -2.3, 16, 4, lin(g, 0, -2.3, 0, 1.7, '#4c5152', '#17191a'), 1.9);
-    box(x + 13, -3, 4.5, 5.4, poly_, 1.3); box(x - 1.4, -2.6, 2.8, 4.6, '#0d0e0f', 1);
-    ellipse(g, x + 17, -0.3, 0.7, 2, '#53788c');
+  // обвесы
+  const M = { light: [32.5, 2.6, 8, 2.8], laser: [40.5, 2.6, 5, 2.8], ax: 0, hh: 2.6 };
+  if (A.optic) {
+    RECT(16.0, -5.2, 17.6, -3.2, '#1b1d1f', GUN_EDGE);
+    RECT(24.6, -5.2, 26.2, -3.2, '#1b1d1f', GUN_EDGE);
+    P([[14.2, -7.6], [30.4, -7.8], [30.4, -5.2], [14.2, -5.2]], S(-8, -5, '#5b6063', '#2a2d30', '#121315'), GUN_EDGE);
+    P([[30.4, -8.6], [33.6, -8.6], [33.8, -4.4], [30.4, -4.4]], steelD, GUN_EDGE);
+    P([[33.6, -8.0], [34.0, -8.0], [34.0, -5.0], [33.6, -5.0]], '#4f7383');
+    P([[10.8, -7.0], [14.4, -7.3], [14.4, -5.0], [10.8, -4.8]], '#0d0e0f', GUN_EDGE);
   }
-  if (att.light) {
-    const x = id === 'pm' ? 7 : id === 'ak' ? 32 : id === 'mr' ? 43 : 40;
-    box(x, -5.6, 8, 3, lin(g, 0, -5.6, 0, -2.6, '#595d5f', '#1a1c1d'), 1.4);
-    box(x + 6.5, -6, 2.8, 3.8, '#242627', 1); ellipse(g, x + 9.2, -4.1, 0.6, 1.5, '#e8dfc0');
+  if (A.light) {
+    const [x, y, w, h] = M.light;
+    RECT(x, y, x + w, y + h, S(y, y + h, '#6c7173', '#2a2d2f'), GUN_EDGE);
+    RECT(x + w, y + 0.2, x + w + 1.2, y + h - 0.2, '#1d1f21', GUN_EDGE);
+    RECT(x + w + 1.2, y + h * 0.25, x + w + 1.5, y + h * 0.75, '#efe6c6');
   }
-  if (att.laser) {
-    const x = id === 'pm' ? 8 : id === 'ak' ? 33 : id === 'mr' ? 44 : 41;
-    box(x, 2.4, 6, 2.9, poly_, 0.8); ellipse(g, x + 5.9, 3.85, 0.5, 0.8, '#a02c24');
+  if (A.laser) {
+    const [x, y, w, h] = M.laser;
+    RECT(x, y, x + w, y + h, S(y, y + h, '#3d4246', '#17191b'), GUN_EDGE);
+    RECT(x + 0.8, y - 0.6, x + w - 0.8, y, '#0b0c0d');
+    RECT(x + w, y + h * 0.3, x + w + 0.9, y + h * 0.7, '#b1302a');
   }
-  if (att.sup) {
-    const x = WEAPONS[id].len - 1;
-    box(x, -2.8, 14, 5.6, lin(g, 0, -3, 0, 3, '#4d5153', '#202224', '#0d0e0f'), 1.7);
-    for (let i = 1; i < 4; i++) line(g, x + i * 3.3, -2.6, x + i * 3.3, 2.6, '#090a0b', 0.5);
+  if (A.sup) {
+    // глушитель на дуло: посадка на срез ствола
+    const x0 = 54, len = 14, ax = M.ax, hh = M.hh;
+    P([[x0, ax - hh], [x0 + len - 1.4, ax - hh + 0.3], [x0 + len, ax - hh + 1], [x0 + len, ax + hh - 1], [x0 + len - 1.4, ax + hh - 0.3], [x0, ax + hh]], S(ax - hh, ax + hh, '#5a5f63', '#26292c', '#0b0c0d'), GUN_EDGE);
+    for (let i = 1; i < 4; i++) L(x0 + i * len / 4, ax - hh + 0.6, x0 + i * len / 4, ax + hh - 0.6, '#080909');
+    RECT(x0 - 0.4, ax - hh + 0.5, x0 + 0.6, ax + hh - 0.5, '#0d0e0f');
   }
 }
-const muzzleDist = (id, att) => WEAPONS[id].ox + WEAPONS[id].len + (att && att.sup ? 13 : 0);
+
+// АК-74 в руках: вид сверху вдоль оси взгляда (начало координат — как у drawWeapon)
+// вид сверху: сплющенный кадр АК (без магазина и рукояти), обрезанный по контуру и с вырезанным фоном
+const AK_TOP_PNG = new Image();
+AK_TOP_PNG.src = 'assets/ak74_top.png';
+let AK_TOP = null;
+function akTopSprite() {
+  if (AK_TOP) return AK_TOP;
+  if (!AK_TOP_PNG.complete || !AK_TOP_PNG.naturalWidth) return null;
+  const sw = AK_TOP_PNG.naturalWidth, sh = AK_TOP_PNG.naturalHeight;
+  const src = mk(sw, sh), sg = src.getContext('2d');
+  sg.drawImage(AK_TOP_PNG, 0, 0);
+  const px = sg.getImageData(0, 0, sw, sh), d = px.data;
+  const br = d[0], bgc = d[1], bb = d[2];
+  const rows = new Uint32Array(sh), cols = new Uint32Array(sw);
+  for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+    const i = (y * sw + x) * 4;
+    const dist = Math.abs(d[i] - br) + Math.abs(d[i + 1] - bgc) + Math.abs(d[i + 2] - bb);
+    if (dist < 40) d[i + 3] = 0;
+    else if (dist < 70) d[i + 3] = Math.round(d[i + 3] * (dist - 40) / 30);
+    if (d[i + 3] > 20) { rows[y]++; cols[x]++; }
+  }
+  sg.putImageData(px, 0, 0);
+  // границы по строкам и столбцам с заметной плотностью (фоновый шум отсекается)
+  const rowMin = sw * 0.02, colMin = sh * 0.03;
+  let y0 = 0, y1 = sh - 1, x0 = 0, x1 = sw - 1;
+  while (y0 < sh && rows[y0] < rowMin) y0++;
+  while (y1 > y0 && rows[y1] < rowMin) y1--;
+  while (x0 < sw && cols[x0] < colMin) x0++;
+  while (x1 > x0 && cols[x1] < colMin) x1--;
+  if (x1 <= x0 || y1 <= y0) return null;
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  const out = mk(bw, bh), og = out.getContext('2d');
+  og.drawImage(src, x0, y0, bw, bh, 0, 0, bw, bh);
+  AK_TOP = { c: out, w: bw, h: bh };
+  return AK_TOP;
+}
+function drawWeaponTop(g, id, att, pump) {
+  const A = att || {};
+  // металл и дерево с поперечной объёмной тенью (вид сверху: свет сверху, тень по краям)
+  const steel = lin(g, 0, -3, 0, 3, '#7d8488', '#4a5055', '#1d2023');
+  const steelD = lin(g, 0, -2, 0, 2, '#5a6064', '#2c3034', '#121416');
+  const blue = lin(g, 0, -1, 0, 1, '#4c5156', '#25282c', '#0c0d0f');
+  const wood = lin(g, 0, -3, 0, 3, '#5e3a1b', '#a86f38', '#c58e52', '#6b4220', '#2e1c0d');
+  const woodD = lin(g, 0, -3, 0, 3, '#3a2310', '#6a4220', '#3a2310');
+  const polyD = lin(g, 0, -2, 0, 2, '#4a4e50', '#2a2d2f', '#101213');
+  const P = (pts, f, s) => poly(g, pts, f, s, 0.5);
+  const RECT = (x0, y0, x1, y1, f, s) => poly(g, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], f, s, 0.5);
+  const L = (x0, y0, x1, y1, c, w) => line(g, x0, y0, x1, y1, c, w || 0.5);
+  const dot = (x, y, r, c) => ellipse(g, x, y, r, r, c);
+  const can = (x0, hh, len) => {
+    P([[x0, -hh], [x0 + len - 1.4, -hh + 0.3], [x0 + len, -hh + 1], [x0 + len, hh - 1], [x0 + len - 1.4, hh - 0.3], [x0, hh]], steel, GUN_EDGE);
+    for (let i = 1; i < 4; i++) L(x0 + i * len / 4, -hh + 0.5, x0 + i * len / 4, hh - 0.5, '#080909', 0.6);
+  };
+  const lightT = ([x, y, w, h]) => {
+    RECT(x, y, x + w, y + h, steelD, GUN_EDGE);
+    RECT(x + w, y + 0.2, x + w + 1.0, y + h - 0.2, '#1d1f21', GUN_EDGE);
+    RECT(x + w + 1.0, y + h * 0.25, x + w + 1.3, y + h * 0.75, '#efe6c6');
+  };
+  const laserT = ([x, y, w, h]) => {
+    RECT(x, y, x + w, y + h, polyD, GUN_EDGE);
+    RECT(x + w, y + h * 0.3, x + w + 0.8, y + h * 0.7, '#b1302a');
+    L(x + w + 0.8, y + h / 2, x + w + 26, y + h / 2, 'rgba(255,50,40,.35)', 0.6);
+  };
+  // оптика: кольца и труба на крышке ствольной коробки
+  const optic = (x0, x1, hh) => {
+    RECT(x0 + 4, -hh - 0.6, x0 + 5.6, hh + 0.6, '#1b1d1f');
+    RECT(x0 + 10, -hh - 0.6, x0 + 11.6, hh + 0.6, '#1b1d1f');
+    P([[x0, -hh + 0.4], [x1 - 3.4, -hh + 0.4], [x1 - 3.4, hh - 0.4], [x0, hh - 0.4]], steel, GUN_EDGE);
+  };
+  // АК: готовый кадр сверху (сплющенный по высоте, по длине = оружию), поверх него только обвесы
+  const spr = id === 'ak' ? akTopSprite() : null;
+  if (spr) {
+    g.drawImage(spr.c, 0, -3.5, WEAPONS.ak.len + 2, 7);
+    if (A.optic) optic(14.2, 33.8, 2.4);
+    if (A.light) lightT(MNT_TOP.light);
+    if (A.laser) laserT(MNT_TOP.laser);
+    if (A.sup) can(WEAPONS.ak.muz - 1, 2.4, 14);
+    return;
+  }
+  // приклад: затыльник, щека с прорезью, сужение к ресиверу
+  P([[0.6, -2.5], [13.6, -2.0], [13.6, 2.0], [0.6, 2.5]], wood, '#1a0f06');
+  RECT(0, -2.7, 1.2, 2.7, '#0b0c0d', GUN_EDGE);
+  L(3, -1.4, 11, -1.1, 'rgba(255,230,190,.25)', 0.5);
+  L(4, 0.5, 10, 0.6, woodD, 0.7);
+  // ресивер: крышка с рёбрами жёсткости и заклёпками
+  RECT(13.4, -3.0, 31.4, 3.0, steel, GUN_EDGE);
+  L(13.8, -2.2, 31, -2.2, 'rgba(255,255,255,.28)', 0.5);
+  L(13.8, 2.2, 31, 2.2, 'rgba(0,0,0,.45)', 0.5);
+  L(13.8, 0, 31, 0, 'rgba(0,0,0,.35)', 0.4);
+  for (const x of [16.5, 27.5, 29.5]) for (const y of [-1.7, 1.7]) dot(x, y, 0.45, '#101214');
+  // задняя мушка (прицельная колодка) и рычаг взвода
+  RECT(15.4, -2.1, 18.4, 2.1, steelD, GUN_EDGE);
+  RECT(16.2, -1.0, 17.6, 1.0, '#0b0c0d');
+  RECT(21.4, 2.9, 23.6, 4.0, steelD, GUN_EDGE);   // рукоять перезарядки
+  // газовый блок и трубка
+  RECT(31.2, -1.8, 33.4, 1.8, steelD, GUN_EDGE);
+  RECT(33.2, -0.9, 43.2, 0.9, steelD, GUN_EDGE);
+  L(34, -0.5, 42, -0.5, 'rgba(255,255,255,.22)', 0.4);
+  // цевьё: деревянная накладка с рёбрами и вентиляцией, закруглённый торец
+  P([[31.4, -2.9], [41.4, -2.7], [42.9, -2.0], [42.9, 2.0], [41.4, 2.7], [31.4, 2.9]], wood, '#1a0f06');
+  for (const x of [33.2, 35.6, 38]) L(x, -2.4, x, 2.4, woodD, 0.9);
+  for (const x of [34.4, 36.8, 39.2]) L(x, -1.3, x - 0.5, 1.3, 'rgba(20,10,3,.6)', 0.6);
+  // мушка с ушками, ствол
+  P([[42.6, -2.1], [44.4, -2.1], [44.4, 2.1], [42.6, 2.1]], steelD, GUN_EDGE);
+  RECT(43.0, -1.6, 44.0, 1.6, steelD);
+  RECT(44.2, -0.8, 49.6, 0.8, blue, GUN_EDGE);
+  // дульный тормоз: расширение с прорезями
+  if (!A.sup) {
+    P([[49.4, -1.6], [55.2, -1.9], [55.2, 1.9], [49.4, 1.6]], steel, GUN_EDGE);
+    for (const x of [50.6, 52.4, 54.2]) L(x, -2.0, x, 2.0, '#060707', 0.7);
+  }
+  if (A.optic) optic(14.2, 33.8, 2.4);
+  if (A.light) lightT(MNT_TOP.light);
+  if (A.laser) laserT(MNT_TOP.laser);
+  if (A.sup) can(WEAPONS.ak.muz - 1, 2.4, 14);
+}
+const MNT_TOP = {
+  light: [32.5, 2.6, 8, 1.8],
+  laser: [40.5, -4.4, 5, 1.8]
+};
+
+const muzzleDist = (id, att) => WEAPONS[id].ox + WEAPONS[id].muz + (att && att.sup ? 13 : 0);
 
 // ================= МОДЕЛЬ БОЙЦА =================
-// двухзвенная инверсная кинематика: плечо -> локоть -> кисть
-function elbow(sx, sy, hx, hy, a, b, side) {
-  const d = clamp(Math.hypot(hx - sx, hy - sy), Math.abs(a - b) + 0.1, a + b - 0.1);
-  const ang = Math.atan2(hy - sy, hx - sx) + side * Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1));
-  return [sx + Math.cos(ang) * a, sy + Math.sin(ang) * a];
-}
-function limb(g, x0, y0, x1, y1, r0, r1, fill) {
-  const a = Math.atan2(y1 - y0, x1 - x0) + Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
-  for (const [f, k] of [['#0b0c09', 0.8], [fill, 0], ['rgba(0,0,0,.18)', 0]]) {
-    g.fillStyle = f; g.beginPath();
-    g.moveTo(x0 + c * (r0 + k), y0 + s * (r0 + k)); g.lineTo(x1 + c * (r1 + k), y1 + s * (r1 + k));
-    g.arc(x1, y1, r1 + k, a, a - Math.PI, true);
-    g.lineTo(x0 - c * (r0 + k), y0 - s * (r0 + k));
-    g.arc(x0, y0, r0 + k, a + Math.PI, a, true);
-    g.fill();
-  }
-  line(g, x0 + c * r0 * 0.3, y0 + s * r0 * 0.3, x1 + c * r1 * 0.3, y1 + s * r1 * 0.3, 'rgba(255,255,255,.08)', 1.6);
+// кисть в тактической перчатке: ладонь, ориентированная по предплечью
+function glove(g, x, y, a) {
+  g.save(); g.translate(x, y); g.rotate(a);
+  poly(g, [[-2.0, -1.6], [1.6, -1.7], [2.5, -0.8], [2.5, 0.8], [1.6, 1.7], [-2.0, 1.6]], '#2a281f', '#0a0a07', 0.5);
+  line(g, -1.2, -1.0, 1.0, -1.0, 'rgba(255,255,255,.12)', 0.5);
+  g.restore();
 }
 function drawSoldier(g, u) {
   const look = u.look, w = u.w ? WEAPONS[u.w] : null, sp = Math.hypot(u.vx, u.vy), amt = Math.min(1, sp / 100);
   const rel = sp > 5 ? angDiff(Math.atan2(u.vy, u.vx), u.a) : 0;
   const sw = Math.sin(u.walk) * amt, dx = Math.cos(rel) * sw * 10, dy = Math.sin(rel) * sw * 7;
   const cloth = camoPattern(look.camo, look.dots);
-  const long = w && u.w !== 'pm', kick = u.kick * u.kick * (long ? 5 : 3);
+  const long = !!w, kick = u.kick * u.kick * (long ? 5 : 3);
   g.save(); g.translate(u.x, u.y);
   blotch(g, 2, 3, 27, 'rgba(0,0,0,.6)');
   g.rotate(u.a); g.lineCap = 'round'; g.lineJoin = 'round';
   // ноги: боевая стойка, левая впереди
   for (const [s, side, bx] of [[1, -1, 3], [-1, 1, -6]]) {
     const fx = bx + dx * s, fy = side * 7.5 + dy * s;
-    limb(g, -4, side * 5.5, fx, fy, 5, 3.8, cloth);
+    line(g, -4, side * 5.5, fx, fy, '#0b0c09', 9.2);
+    line(g, -4, side * 5.5, fx, fy, cloth, 7.6);
     ellipse(g, fx + 3, fy, 6.2, 3.9, '#171612', side * 0.18); ellipse(g, fx + 5, fy - 0.6, 2.6, 1.7, '#302e27');
   }
   const twist = (long ? 0.45 : 0.04) + sw * 0.05 + u.kick * 0.05;
@@ -175,38 +306,43 @@ function drawSoldier(g, u) {
   for (const y of [-10, -3.3, 3.4]) rrect(g, 4.5, y, 5, 6.2, 1.4, lin(g, 4, y, 10, y + 6, '#57523c', vc, '#1e1c14'), '#100f0a');
   if (look.band) rrect(g, -3.5, -16.5, 6, 3.6, 1.2, look.band);
   g.restore();
-  // руки и оружие
-  const L = tp(2, -13), R = tp(-1, 13);
+  // руки: плечи -> локоть -> кисть; локоть близко к корпусу, без суставов-кружков
+  const Lsh = tp(2, -11), Rsh = tp(-1, 9);
+  const taper = (a, b, wa, wb) => {
+    const dx_ = b[0] - a[0], dy_ = b[1] - a[1], l = Math.hypot(dx_, dy_) || 1, nx = -dy_ / l, ny = dx_ / l;
+    return [[a[0] + nx * wa, a[1] + ny * wa], [b[0] + nx * wb, b[1] + ny * wb], [b[0] - nx * wb, b[1] - ny * wb], [a[0] - nx * wa, a[1] - ny * wa]];
+  };
+  // изогнутая рука: два сужающихся сегмента, локоть смещён на bend
+  const arm = (S_, H_, wa, wb, bend) => {
+    const mx = (S_[0] + H_[0]) / 2, my = (S_[1] + H_[1]) / 2;
+    const ex = H_[0] - S_[0], ey = H_[1] - S_[1], l = Math.hypot(ex, ey) || 1;
+    const E = [mx - ey / l * bend, my + ex / l * bend], wm = (wa + wb) / 2;
+    poly(g, taper(S_, E, wa, wm), cloth, '#0b0c09', 0.5);
+    poly(g, taper(E, H_, wm, wb), cloth, '#0b0c09', 0.5);
+    return Math.atan2(H_[1] - E[1], H_[0] - E[0]);
+  };
   let gun = null, rear, fore;
   if (w) {
     gun = [w.ox - kick, w.oy];
-    if (long) { rear = [gun[0] + w.gx, gun[1] + 1.6]; fore = [gun[0] + w.fx, gun[1] - 0.3]; }
-    else { rear = [gun[0] + 1, gun[1] + 2]; fore = [gun[0], gun[1] - 2.2]; }
+    rear = [gun[0] + w.gx, gun[1] + 0.6];   // правая кисть — на пистолетной рукояти у приклада
+    fore = [gun[0] + w.fx, gun[1] + 0.4];   // левая кисть — под цевьём
     if (u.reload > 0) {
       const k = Math.sin(clamp(1 - u.reload / u.reloadMax, 0, 1) * Math.PI);
-      const tx = long ? 16 : 10, ty = u.w === 'mr' ? gun[1] + 3 : gun[1] - 6;
+      const tx = 24, ty = gun[1] + 5;
       fore = [fore[0] + (tx - fore[0]) * k + Math.sin(u.reload * 16) * 1.2, fore[1] + (ty - fore[1]) * k];
     }
-    if (u.w === 'mr') fore[0] -= u.pumpX || 0;
-  } else { rear = [4 - dx * 0.6, 16]; fore = [6 + dx * 0.6, -16]; }
-  const arm = (S, H_, a, b, side) => {
-    const E = elbow(S[0], S[1], H_[0], H_[1], a, b, side);
-    limb(g, S[0], S[1], E[0], E[1], 5, 3.8, cloth);
-    limb(g, E[0], E[1], H_[0], H_[1], 3.9, 2.7, cloth);
-    ellipse(g, E[0], E[1], 2.4, 2.4, 'rgba(20,20,14,.5)');
-  };
-  arm(R, rear, long || !w ? 13 : 16, long || !w ? 13 : 16, 1);
-  arm(L, fore, long ? 18 : w ? 19 : 13, long ? 18 : w ? 19 : 13, -1);
-  if (w) {
-    ellipse(g, rear[0] - 0.5, rear[1], 3.2, 3.4, '#1a1813'); ellipse(g, fore[0] - 0.5, fore[1], 3.4, 3.9, '#1a1813');
-    g.save(); g.translate(gun[0], gun[1]); drawWeapon(g, u.w, u.att, u.pumpX); g.restore();
-    // пальцы обхватывают цевьё и рукоять
-    if (long) {
-      for (let i = 0; i < 3; i++) rrect(g, fore[0] - 3 + i * 2.3, fore[1] + 0.2, 1.9, 4, 0.9, '#2d2a22', '#0c0b08', 0.5);
-      ellipse(g, fore[0] - 2, fore[1] - 3, 2.6, 1.3, '#2d2a22', 0.3);
-      ellipse(g, rear[0] - 1.5, rear[1] - 2.4, 2.4, 1.2, '#2d2a22', -0.3);
-    } else { ellipse(g, rear[0] - 0.5, rear[1] + 0.4, 2.8, 1.9, '#2b281f'); ellipse(g, fore[0] - 0.5, fore[1] - 0.4, 2.8, 1.9, '#2b281f'); }
-  } else for (const h_ of [rear, fore]) ellipse(g, h_[0], h_[1], 3, 2.8, '#1f1d17');
+    const aL = arm(Lsh, fore, 2.3, 1.7, 2.5);   // левая рука: перед грудью, ДО оружия
+    glove(g, fore[0], fore[1], aL);
+    const aR = arm(Rsh, rear, 2.6, 1.8, 1.2);   // правая рука: короткая, у правого бока
+    g.save(); g.translate(gun[0], gun[1]); drawWeaponTop(g, u.w, u.att, u.pumpX); g.restore();
+    glove(g, rear[0], rear[1], aR);
+  } else {
+    // без оружия руки опущены вдоль корпуса
+    const rH = [1 - dx * 0.4, 14], lH = [3 + dx * 0.4, -14];
+    const aR = arm(Rsh, rH, 2.6, 1.8, 1.2), aL = arm(Lsh, lH, 2.3, 1.7, -1.2);
+    glove(g, rH[0], rH[1], aR);
+    glove(g, lH[0], lH[1], aL);
+  }
   // голова наклонена к прикладу
   const hx = -0.5 - kick * 0.25, hy = long ? 0.8 : 0, h = look.helmet;
   ellipse(g, hx + 0.8, hy + 1, 8, 7.6, 'rgba(0,0,0,.45)');
@@ -232,6 +368,7 @@ function drawSoldier(g, u) {
   }
   g.restore();
 }
+
 function lookOf(eq, camo) {
   const c = CAMOS[camo];
   return { camo: c.c, dots: c.dots, helmet: eq.helmet ? eq.helmet.id : 'beanie', armor: eq.armor && eq.armor.id, pack: eq.backpack && eq.backpack.id };
@@ -244,15 +381,49 @@ function syncUnit(u) {
 
 // ================= ИКОНКИ ПРЕДМЕТОВ =================
 const iconCache = {};
+// боковая иконка АК-74 (нарисована для игры): фон делаем прозрачным по цвету угла
+const AK_PNG = new Image();
+AK_PNG.src = 'assets/ak74_icon.png';
+function akPngIcon(W_, H_) {
+  if (!AK_PNG.complete || !AK_PNG.naturalWidth) return null;
+  const sw = AK_PNG.naturalWidth, sh = AK_PNG.naturalHeight;
+  const src = mk(sw, sh), sg = src.getContext('2d');
+  sg.drawImage(AK_PNG, 0, 0);
+  const px = sg.getImageData(0, 0, sw, sh), dpx = px.data;
+  const br = dpx[0], bgc = dpx[1], bb = dpx[2];
+  for (let i = 0; i < dpx.length; i += 4) {
+    const dist = Math.abs(dpx[i] - br) + Math.abs(dpx[i + 1] - bgc) + Math.abs(dpx[i + 2] - bb);
+    if (dist < 40) dpx[i + 3] = 0;
+    else if (dist < 70) dpx[i + 3] = Math.round(dpx[i + 3] * (dist - 40) / 30);
+  }
+  sg.putImageData(px, 0, 0);
+  const out = mk(W_, H_), g = out.getContext('2d');
+  const k = Math.min((W_ - 8) / sw, (H_ - 8) / sh);
+  g.shadowColor = '#000c'; g.shadowBlur = 8; g.shadowOffsetY = 4;
+  g.drawImage(src, (W_ - sw * k) / 2, (H_ - sh * k) / 2, sw * k, sh * k);
+  return out;
+}
 function iconURL(id, rot, att) {
   const key = id + rot + JSON.stringify(att || {});
   if (iconCache[key]) return iconCache[key];
   const d = ITEMS[id], W_ = d.w * 64, H_ = d.h * 64, base = mk(W_, H_), g = base.getContext('2d');
+  // АК-74 без обвесов: показываем нарисованный PNG; с обвесами — кодовый профиль
+  const hasAtt = !!(att && Object.values(att).some(Boolean));
+  if (id === 'ak' && !hasAtt) {
+    const png = akPngIcon(W_, H_);
+    if (png) {
+      let out = png;
+      if (rot) { out = mk(H_, W_); const og = out.getContext('2d'); og.translate(H_, 0); og.rotate(Math.PI / 2); og.drawImage(png, 0, 0); }
+      return iconCache[key] = out.toDataURL();
+    }
+  }
+  g.shadowColor = '#000c'; g.shadowBlur = 8; g.shadowOffsetY = 4;
   g.shadowColor = '#000c'; g.shadowBlur = 8; g.shadowOffsetY = 4;
   if (d.type === 'gun') {
-    const x0 = id === 'pm' ? -2 : -2, x1 = WEAPONS[id].len + (att && att.sup ? 14 : 2), s = Math.min((W_ - 12) / (x1 - x0), (H_ - 8) / 16);
+    const x0 = -2, x1 = WEAPONS[id].len + (att && att.sup ? 14 : 2), s = Math.min((W_ - 12) / (x1 - x0), (H_ - 8) / 16);
+    // пропорциональный масштаб 1:1; толщина линий задаётся в пикселях
     g.translate(W_ / 2, H_ / 2); g.scale(s, s); g.translate(-(x0 + x1) / 2, -1.5);
-    drawWeapon(g, id, att);
+    GUN_S = s; drawWeapon(g, id, att); GUN_S = 1;
   } else {
     const s = Math.min(W_, H_) / 64;
     g.translate(W_ / 2, H_ / 2); g.scale((W_ / 64) * 0.75 + s * 0.25, (H_ / 64) * 0.75 + s * 0.25);
@@ -292,16 +463,19 @@ function iconURL(id, rot, att) {
   }
   let out = base;
   if (rot) { out = mk(H_, W_); const og = out.getContext('2d'); og.translate(H_, 0); og.rotate(Math.PI / 2); og.drawImage(base, 0, 0); }
-  return iconCache[key] = out.toDataURL();
+  // пока PNG не загружен, не кэшируем кодовую запасную иконку
+  const url = out.toDataURL();
+  if (!(id === 'ak' && !hasAtt && !AK_PNG.complete)) iconCache[key] = url;
+  return url;
 }
 
 // ================= ЛУТ =================
 const TABLES = {
-  wood:   { n: 'Ящик', w: 4, h: 4, rolls: [2, 4], t: { can: 10, tape: 10, wire: 8, tools: 3, bandage: 6, a545: 6, a9: 6, a12: 4, dosim: 3, sack: 2 } },
-  weapon: { n: 'Оружейный ящик', w: 6, h: 4, rolls: [2, 4], t: { a545: 12, a12: 8, a762: 5, a9: 8, nade: 5, plate: 3, b47: 3, b23: 2, pm: 4, mr: 3, ak: 2, svd: 0.5 } },
+  wood:   { n: 'Ящик', w: 4, h: 4, rolls: [2, 4], t: { can: 10, tape: 10, wire: 8, tools: 3, bandage: 6, a545: 10, dosim: 3, sack: 2 } },
+  weapon: { n: 'Оружейный ящик', w: 6, h: 4, rolls: [2, 4], t: { a545: 14, nade: 5, plate: 3, b47: 3, b23: 2, ak: 3 } },
   med:    { n: 'Медицинский шкаф', w: 4, h: 3, rolls: [2, 3], t: { bandage: 10, medkit: 6, can: 2 } },
   duffel: { n: 'Брошенный баул', w: 5, h: 5, rolls: [2, 4], t: { can: 8, radio: 6, chain: 3, fuel: 3, battery: 2, sack: 4, tac: 4, assault: 2, tourist: 1.2, gpu: 2 } },
-  safe:   { n: 'Сейф', w: 4, h: 3, rolls: [1, 3], t: { chain: 8, folder: 5, gpu: 5, a762: 3 } }
+  safe:   { n: 'Сейф', w: 4, h: 3, rolls: [1, 3], t: { chain: 8, folder: 5, gpu: 5, a545: 3 } }
 };
 function rollItem(table) {
   const list = Object.entries(table), total = list.reduce((s, [, w]) => s + w, 0);
@@ -377,7 +551,7 @@ const miniMap = mk(384, 384);
 const POIS = () => [...BUILDINGS.map(b => [b.x + b.w * 0.3, b.y + b.h * 0.6]), [500, 400], [900, 1200], [300, 1400], [1950, 3000], [1700, 2300], [2300, 2300], [1100, 2600], [3600, 800], [2650, 1800], [3550, 3400], [1100, 3500], [2400, 500], [3450, 2250]];
 function makeBot(faction, x, y) {
   const eq = emptyEq(), pmc = faction === 'pmc';
-  const id = pmc ? pick(['ak', 'ak', 'ak', 'svd']) : pick(['pm', 'pm', 'mr', 'mr', 'ak']);
+  const id = 'ak';
   eq.primary = loadedGun(id, pmc && Math.random() < 0.3 ? ['sup'] : []);
   if (pmc) {
     eq.armor = newItem(pick(['b23', 'b23', 'b45'])); if (Math.random() < 0.8) eq.helmet = newItem(pick(['b47', 'b47', 'altyn']));
